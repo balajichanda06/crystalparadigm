@@ -11,6 +11,8 @@ import math
 import json
 import numpy as np
 from groq import Groq
+from dotenv import load_dotenv
+import os
 
 # Core Pymatgen only (No external analysis libs required)
 from pymatgen.core import Structure, Composition
@@ -29,18 +31,8 @@ app.add_middleware(
 MATTERGEN_ROOT = Path("/home/cpad/mattergen")
 OUTPUT_DIR = MATTERGEN_ROOT / "outputs"
 
-# ===== LLM CONFIGURATION (OPENROUTER) =====
-# API_KEY = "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" 
-# BASE_URL = "https://openrouter.ai/api/v1"
-# LLM_MODEL_NAME = "meta-llama/llama-3.1-8b-instruct:free"
+load_dotenv()
 
-# # Initialize Client
-# try:
-#     llm_client = Groq(api_key=API_KEY, base_url=BASE_URL)
-#     print("✅ LLM Client initialized via OpenRouter")
-# except Exception as e:
-#     print(f"⚠️ LLM Client failed: {e}")
-#     llm_client = None
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 # ===== GLOBAL STATE =====
 job_running = False
