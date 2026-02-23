@@ -1,3 +1,65 @@
+# Project README
+
+Short instructions to run the backend API and the frontend development server.
+
+## Prerequisites
+- Node.js and npm (for frontend)
+- Python 3.8+ (3.10 recommended) and `pip` (for backend)
+- Optional: create a virtual environment (venv or conda)
+
+## Backend
+
+- Location: [backend/main.py](backend/main.py#L1)
+- Setup (from project root):
+
+```bash
+cd backend
+python -m venv .venv            # optional but recommended
+source .venv/bin/activate       # or `.venv\\Scripts\\activate` on Windows
+pip install -r requirements.txt # if a requirements file exists
+```
+
+- Run (development):
+
+```bash
+cd backend
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+- By default the API will be available at http://localhost:8000
+
+## Frontend
+
+- The frontend app (Create React App) is inside the `backend` folder and uses `package.json` there.
+
+- Setup (from project root):
+
+```bash
+cd backend
+npm install
+```
+
+- Run (development):
+
+```bash
+cd backend
+npm start
+```
+
+- The dev server typically runs at http://localhost:3000
+
+## Run both concurrently
+
+- Open two terminals and run the backend and frontend commands above in separate shells.
+
+## Build for production (frontend)
+
+```bash
+cd backend
+npm run build
+```
+
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).

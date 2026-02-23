@@ -1,0 +1,8 @@
+# Backend Python dependencies (generated from imports in `main.py`)
+fastapi
+uvicorn
+pydantic
+numpy
+groq
+python-dotenv
+pymatgen
