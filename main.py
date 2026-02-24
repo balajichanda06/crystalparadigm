@@ -34,9 +34,11 @@ OUTPUT_DIR = MATTERGEN_ROOT / "outputs"
 load_dotenv()
 
 client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+
 # ===== GLOBAL STATE =====
 job_running = False
 progress_percent = 0
+logs_output = []          # ← NEW: stores live console lines
 
 # ===== REQUEST SCHEMA FOR GENERATION =====
 class GenerateParams(BaseModel):
@@ -98,13 +100,11 @@ class DescriptionRequest(BaseModel):
     sys_name: str
     sg_name: str
 
-# 2. Update the endpoint to expect this model
 @app.post("/generate_description")
 async def generate_description(req: DescriptionRequest):
     if not client: 
         return {"error": "Description unavailable (LLM client not configured)."}
     
-    # 3. Access the variables using req.variable_name
     crystal_context = f"{req.sys_name}" if req.sys_name and req.sys_name != "-" else "an unknown crystal system"
     space_group_context = f"(Space Group: {req.sg_name})" if req.sg_name and req.sg_name != "-" else ""
 
@@ -124,7 +124,6 @@ async def generate_description(req: DescriptionRequest):
             messages=[{"role": "user", "content": prompt}]
         )
        
-        # 4. Return as a JSON object so the frontend can easily parse it
         return {"description": completion.choices[0].message.content.strip()}
         
     except Exception as e:
@@ -135,8 +134,6 @@ def normalize_chemical_system(chem_sys: str) -> str:
     """Converts 'li-o' to 'Li-O', 'NA-CL' to 'Na-Cl', etc."""
     if not chem_sys:
         return chem_sys
-    
-    # Split by hyphen, capitalize first letter of each part, and rejoin
     parts = chem_sys.split('-')
     normalized_parts = [part.capitalize() for part in parts if part]
     return '-'.join(normalized_parts)
@@ -145,16 +142,19 @@ def normalize_chemical_system(chem_sys: str) -> str:
 @app.get("/")
 def root(): return {"message": "MatterGen backend running"}
 
+# ===== NEW: /logs ENDPOINT =====
+@app.get("/logs")
+def get_logs():
+    return {"logs": logs_output}
+
 @app.post("/generate")
 def generate(params: GenerateParams = None):
-    # Allow empty body for backward compatibility
     if params is None:
         params = GenerateParams()
         
     global job_running
     if job_running: return {"status": "already_running"}
     
-    # 1. Dynamically build the conditions dictionary based on frontend inputs
     conditions = {}
     if params.chemical_system: 
         cleaned_chem_sys = normalize_chemical_system(params.chemical_system)
@@ -166,16 +166,13 @@ def generate(params: GenerateParams = None):
     if params.hhi_score is not None: conditions["hhi_score"] = params.hhi_score
     if params.energy_above_hull is not None: conditions["energy_above_hull"] = params.energy_above_hull
 
-    # 2. Build the exact terminal command
     cmd = [
         "python", "-m", "mattergen.scripts.generate", "outputs",
         "--pretrained_name", params.model_name,
         "--batch_size", str(params.batch_size)
     ]
     
-    # Add conditional formatting if properties were provided
     if conditions:
-        # Converts dict to a string that the Python CLI can parse safely (e.g. "{'dft_mag_density': 0.15}")
         cond_str = json.dumps(conditions).replace('"', "'")
         cmd.extend([
             "--properties_to_condition_on", cond_str,
@@ -183,9 +180,10 @@ def generate(params: GenerateParams = None):
         ])
 
     def run_mattergen(execution_cmd):
-        global job_running, progress_percent
+        global job_running, progress_percent, logs_output
         job_running = True
         progress_percent = 0
+        logs_output = []          # ← Clear old logs at start of new job
         
         if OUTPUT_DIR.exists():
             for item in OUTPUT_DIR.iterdir():
@@ -193,23 +191,31 @@ def generate(params: GenerateParams = None):
                 else: item.unlink()
 
         try:
-            print(f"Executing: {' '.join(execution_cmd)}")
+            start_msg = f"Executing: {' '.join(execution_cmd)}"
+            print(start_msg)
+            logs_output.append(start_msg)   # ← Log the command itself
+
             proc = subprocess.Popen(
                 execution_cmd, cwd=str(MATTERGEN_ROOT),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
             )
             for line in proc.stdout:
-                print(line, end="")
+                line = line.rstrip()
+                if line:                        # ← Skip blank lines
+                    print(line)
+                    logs_output.append(line)    # ← Capture every output line
                 match = re.search(r"(\d+)%", line)
                 if match: progress_percent = int(match.group(1))
             proc.wait()
+            logs_output.append("✅ Generation complete.")
         except Exception as e:
-            print(f"Gen Error: {e}")
+            err_msg = f"Gen Error: {e}"
+            print(err_msg)
+            logs_output.append(f"ERROR: {err_msg}")
         finally:
             progress_percent = 100
             job_running = False
 
-    # 3. Start the process in the background
     thread = threading.Thread(target=run_mattergen, args=(cmd,))
     thread.start()
     
@@ -269,155 +275,12 @@ def materials():
         materials_list.append(mat_data)
     return {"materials": materials_list}
 
-# @app.get("/material/{name}")
-# def material_details(name: str):
-    extract_dir = OUTPUT_DIR / "extracted"
-    target_file = extract_dir / f"{name}.cif"
-    if not target_file.exists(): return {"error": "Not found"}
-
-    # Initialize defaults
-    a = b = c = 0.0
-    alpha = beta = gamma = 90.0
-    volume = density = 0.0
-    formula = name
-    chemical_system = "-"
-    elements_list = []
-    
-    atomic_positions = []
-    avg_bond_length = 0.0
-    nearest_neighbors_str = "N/A"
-    coordination_str = "N/A"
-
-    # 1. BULLETPROOF MANUAL FALLBACK (Extracts values directly from CIF text)
-    try:
-        with open(target_file, "r") as f:
-            cif_text = f.read()
-
-        def get_val(key):
-            match = re.search(key + r"\s+([\d\.]+)", cif_text)
-            return float(match.group(1)) if match else 0.0
-
-        a, b, c = get_val("_cell_length_a"), get_val("_cell_length_b"), get_val("_cell_length_c")
-        alpha = get_val("_cell_angle_alpha") or 90.0
-        beta = get_val("_cell_angle_beta") or 90.0
-        gamma = get_val("_cell_angle_gamma") or 90.0
-
-        # Formula & Chemical System fallback
-        form_match = re.search(r"_chemical_formula_sum\s+['\"]?([^'\"]+)['\"]?", cif_text)
-        if form_match:
-            formula = form_match.group(1).strip()
-            elements_list = list(set(re.findall(r"([A-Z][a-z]?)", formula)))
-            chemical_system = "-".join(sorted(elements_list))
-
-        # Atomic Positions fallback
-        block_match = re.search(r"_atom_site_occupancy\s*\n(.*)", cif_text, re.DOTALL)
-        if block_match:
-            for line in block_match.group(1).strip().split('\n'):
-                parts = line.split()
-                if len(parts) >= 7 and re.match(r"^[A-Z][a-z]?$", parts[0]):
-                    atomic_positions.append({
-                        "element": parts[0],
-                        "x": round(float(parts[3]), 4),
-                        "y": round(float(parts[4]), 4),
-                        "z": round(float(parts[5]), 4)
-                    })
-                else: break
-    except Exception as e:
-        print(f"Manual parsing error: {e}")
-
-    # 2. PYMATGEN PARSING (Calculates bonds/density - overrides fallbacks if successful)
-    try:
-        # Using CifParser with occupancy_tolerance to prevent AI-CIF crashes
-        from pymatgen.io.cif import CifParser
-        parser = CifParser(target_file, occupancy_tolerance=10.0) 
-        struct = parser.get_structures(primitive=False)[0]
-        comp = struct.composition
-        lat = struct.lattice
-        
-        a, b, c = lat.a, lat.b, lat.c
-        alpha, beta, gamma = lat.alpha, lat.beta, lat.gamma
-        volume = round(struct.volume, 2)
-        density = round(struct.density, 3)
-        formula = comp.reduced_formula
-        chemical_system = comp.chemical_system
-        elements_list = [str(e) for e in comp.elements]
-        
-        atomic_positions = []
-        for site in struct:
-            atomic_positions.append({
-                "element": site.species_string,
-                "x": round(site.frac_coords[0], 4),
-                "y": round(site.frac_coords[1], 4),
-                "z": round(site.frac_coords[2], 4)
-            })
-
-        bond_dists = []
-        coord_counts = {}
-        for site in struct:
-            neighbors = struct.get_neighbors(site, r=3.0) 
-            if neighbors:
-                min_d = min([nn.nn_distance for nn in neighbors])
-                bonded = [nn for nn in neighbors if nn.nn_distance <= min_d * 1.2]
-                el = site.species_string
-                if el not in coord_counts: coord_counts[el] = []
-                coord_counts[el].append(len(bonded))
-                bond_dists.extend([nn.nn_distance for nn in bonded])
-
-        if bond_dists: avg_bond_length = round(sum(bond_dists) / len(bond_dists), 3)
-
-        coord_summaries, nn_summaries = [], []
-        for el, counts in coord_counts.items():
-            avg_c = round(sum(counts) / len(counts), 1)
-            coord_summaries.append(f"{el}: {avg_c}")
-            nn_summaries.append(f"{el}: ~{int(round(avg_c))} atoms")
-            
-        if coord_summaries: coordination_str = ", ".join(coord_summaries)
-        if nn_summaries: nearest_neighbors_str = ", ".join(nn_summaries)
-
-    except Exception as e:
-        print(f"Pymatgen parsing error (falling back to direct text extraction): {e}")
-
-    # 3. FINAL RESPONSE FORMATTING
-    sys_name, sg_name = identify_crystal_system(a, b, c, alpha, beta, gamma)
-    
-    try:
-        description = generate_description(formula, sys_name, sg_name)
-    except:
-        description = "Description unavailable."
-
-    # Kept your exact JSON keys so the UI maps perfectly
-    lattice_obj = {
-        "a": round(a, 3) if a else 0, "b": round(b, 3) if b else 0, "c": round(c, 3) if c else 0,
-        "alpha": round(alpha, 1) if alpha else 0, "beta": round(beta, 1) if beta else 0, "gamma": round(gamma, 1) if gamma else 0,
-        "angles": f"{round(alpha, 1)}°, {round(beta, 1)}°, {round(gamma, 1)}°",
-        "volume": volume if volume > 0 else "N/A", 
-        "density": density if density > 0 else "N/A", 
-        "Z": 1
-    }
-
-    return {
-        "name": name, "formula": formula, "description": description,
-        "crystal_system": sys_name, "space_group": sg_name, 
-        "lattice": lattice_obj, 
-        "section_lattice": lattice_obj,
-        "section_symmetry": {"crystal_system": sys_name, "space_group": sg_name, "point_group": "-"},
-        "section_chemistry": {"chemical_system": chemical_system, "formula_pretty": formula, "elements": elements_list},
-        "section_geometry": {
-            "avg_bond_length": f"{avg_bond_length} Å" if avg_bond_length > 0 else "N/A", 
-            "nearest_neighbors": nearest_neighbors_str,
-            "coordination": coordination_str
-        },
-        "section_descriptors": {"packing_fraction": 0, "structural_complexity": 0},
-        "atomic_positions": atomic_positions 
-    }
-
 @app.get("/material/{name}")
 def material_details(name: str):
     extract_dir = OUTPUT_DIR / "extracted"
     target_file = extract_dir / f"{name}.cif"
     if not target_file.exists(): return {"error": "Not found"}
 
-    # Initialize defaults
     a = b = c = 0.0
     alpha = beta = gamma = 90.0
     volume = density = 0.0
@@ -596,7 +459,6 @@ def material_details(name: str):
             "coordination":       coordination_str
         },
         "section_descriptors": {"packing_fraction": 0, "structural_complexity": 0},
-        # ===== NEW: DFT/CHGNet Properties =====
         "section_dft": dft_properties,
         "atomic_positions": atomic_positions
     }
