@@ -463,7 +463,7 @@
 }
 
 .gm-col-number {
-  text-align: right;
+  text-align: left;
   color: var(--gm-text-muted);
 }
 
@@ -763,4 +763,281 @@
 .gm-console-muted {
   color: var(--gm-text-subtle);
   font-style: italic;
+}
+
+/* =============================================
+   Evaluate Button & Panel
+   ============================================= */
+
+.gm-evaluate-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.gm-evaluate-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 2.5rem;
+  background: var(--gm-card);
+  border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius-xl);
+  box-shadow: var(--gm-shadow-sm);
+  position: relative;
+  overflow: hidden;
+  animation: gm-fade-in 0.4s ease-out;
+  max-width: 780px;
+  width: 100%;
+  text-align: center;
+}
+
+.gm-evaluate-wrapper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, hsl(38 92% 50% / 0.6), hsl(38 92% 50%), hsl(38 92% 50% / 0.6), transparent);
+}
+
+.gm-evaluate-label {
+  font-size: 0.9rem;
+  color: var(--gm-text-muted);
+  margin: 0;
+  font-weight: 500;
+}
+
+.gm-btn-evaluate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 13px 32px;
+  background: transparent;
+  color: var(--gm-primary);
+  border: 2px solid var(--gm-primary);
+  border-radius: 50px;
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.gm-btn-evaluate::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--gm-primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
+}
+
+.gm-btn-evaluate:hover:not(:disabled)::before {
+  transform: scaleX(1);
+}
+
+.gm-btn-evaluate:hover:not(:disabled) {
+  color: var(--gm-primary-fg);
+  box-shadow: var(--gm-glow), var(--gm-shadow-md);
+  transform: translateY(-2px);
+}
+
+.gm-btn-evaluate:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.gm-evaluate-icon {
+  font-size: 1.1rem;
+  position: relative;
+  z-index: 1;
+}
+
+.gm-btn-evaluate span {
+  position: relative;
+  z-index: 1;
+}
+
+.gm-evaluate-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: hsl(38 92% 50% / 0.2);
+  border: 1px solid hsl(38 92% 50% / 0.4);
+  border-radius: 50px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--gm-primary);
+  transition: all 0.25s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.gm-btn-evaluate:hover:not(:disabled) .gm-evaluate-badge {
+  background: hsl(222 30% 6% / 0.3);
+  border-color: hsl(222 30% 6% / 0.4);
+  color: var(--gm-primary-fg);
+}
+
+.gm-evaluate-hint {
+  font-size: 0.78rem;
+  color: var(--gm-text-subtle);
+  margin: 0;
+  font-style: italic;
+}
+
+/* Progress bar & console inside evaluate wrapper */
+.gm-evaluate-wrapper .gm-progress-container {
+  width: 100%;
+  margin-top: 0.5rem;
+  max-width: 100%;
+}
+
+.gm-evaluate-wrapper .gm-console {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.gm-evaluate-wrapper .gm-console-body {
+  max-height: 320px;
+}
+
+.gm-evaluate-wrapper .gm-api-error {
+  width: 100%;
+  margin-top: 0.25rem;
+  text-align: left;
+}
+
+/* =============================================
+   S.U.N.V Metrics Box
+   ============================================= */
+
+.gm-metrics-box {
+  width: 100%;
+  margin-top: 1.25rem;
+  background: hsl(220 22% 7%);
+  border: 1px solid var(--gm-primary-border);
+  border-radius: var(--gm-radius-lg);
+  padding: 1.5rem 1.75rem;
+  animation: gm-fade-in 0.5s ease-out;
+}
+
+.gm-metrics-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.gm-metrics-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--gm-text);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gm-metrics-subtitle {
+  font-size: 0.78rem;
+  color: var(--gm-text-subtle);
+  letter-spacing: 0.06em;
+}
+
+/* Four-column grid for the metric cards */
+.gm-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .gm-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Individual metric card */
+.gm-metric-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--gm-card);
+  border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius-md);
+  padding: 1.1rem 0.75rem 1rem;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.gm-metric-card:hover {
+  border-color: var(--gm-primary-border);
+  box-shadow: var(--gm-shadow-sm);
+}
+
+/* SVG ring + centred percentage label */
+.gm-metric-ring-wrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+}
+
+.gm-metric-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  /* color set inline per metric */
+}
+
+.gm-metric-icon {
+  font-size: 1.1rem;
+  line-height: 1;
+  margin-top: 0.1rem;
+}
+
+.gm-metric-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gm-text);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.gm-metric-desc {
+  font-size: 0.72rem;
+  color: var(--gm-text-subtle);
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* Fallback text when no metrics were parsed */
+.gm-metrics-fallback {
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--gm-text-muted);
+  line-height: 1.6;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--gm-border);
 }

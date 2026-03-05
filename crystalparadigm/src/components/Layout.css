@@ -1,0 +1,211 @@
+/* ===== LAYOUT HEADER ADDITIONS ===== */
+/* Add these styles to your existing global CSS or Layout.css */
+
+.layout-root {
+    background: hsl(220 30% 8%);
+    color: hsl(0 0% 90%);
+    font-family: system-ui, sans-serif;
+}
+
+.layout-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: hsl(220 30% 9% / 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid hsl(220 20% 16%);
+}
+
+.layout-nav-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.layout-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.layout-logo-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: hsl(38 92% 50% / 0.15);
+    border: 1px solid hsl(38 92% 50% / 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: hsl(38 92% 60%);
+}
+
+.layout-logo-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: hsl(0 0% 94%);
+    letter-spacing: -0.02em;
+}
+
+.layout-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.desktop-only {
+    display: flex !important;
+}
+
+.mobile-only {
+    display: none !important;
+}
+
+.layout-nav-link {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: hsl(220 10% 60%);
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.layout-nav-link:hover {
+    color: hsl(0 0% 90%);
+    background: hsl(220 20% 16%);
+}
+
+.layout-nav-link--active {
+    color: hsl(38 92% 60%);
+    background: hsl(38 92% 50% / 0.1);
+}
+
+/* Auth area (right side of nav) */
+.layout-auth-area {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.layout-login-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background: hsl(38 92% 50% / 0.1);
+    border: 1px solid hsl(38 92% 50% / 0.3);
+    color: hsl(38 92% 62%);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+}
+
+.layout-login-btn:hover {
+    background: hsl(38 92% 50% / 0.18);
+    border-color: hsl(38 92% 50% / 0.6);
+    color: hsl(38 92% 70%);
+    box-shadow: 0 2px 10px hsl(38 92% 50% / 0.15);
+}
+
+/* Hamburger */
+.layout-hamburger {
+    display: none;
+    background: hsl(220 20% 14%);
+    border: 1px solid hsl(220 20% 22%);
+    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    color: hsl(220 10% 60%);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.layout-hamburger:hover {
+    background: hsl(220 20% 18%);
+    color: hsl(0 0% 90%);
+}
+
+@media (max-width: 768px) {
+    .layout-hamburger {
+        display: flex;
+    }
+
+    .layout-nav-links {
+        display: none;
+    }
+
+    .desktop-only {
+        display: none !important;
+    }
+
+    .mobile-only {
+        display: flex !important;
+    }
+}
+
+/* Mobile menu */
+.layout-mobile-menu {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 16px 16px;
+    gap: 4px;
+    border-top: 1px solid hsl(220 20% 16%);
+    background: hsl(220 30% 9%);
+}
+
+.layout-mobile-link {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: hsl(220 10% 65%);
+    text-decoration: none;
+    transition: all 0.15s;
+}
+
+.layout-mobile-link:hover {
+    background: hsl(220 20% 16%);
+    color: hsl(0 0% 90%);
+}
+
+.layout-mobile-login {
+    margin-top: 8px;
+    padding: 11px;
+    border-radius: 10px;
+    background: hsl(38 92% 50%);
+    border: none;
+    color: hsl(220 30% 8%);
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+}
+
+.layout-mobile-login:hover {
+    background: hsl(38 92% 57%);
+}
+
+/* Footer */
+.layout-footer {
+    border-top: 1px solid hsl(220 20% 16%);
+    background: hsl(220 30% 9%);
+}

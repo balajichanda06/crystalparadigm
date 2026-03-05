@@ -28,16 +28,18 @@ interface LegendItem {
 
 interface CrystalViewerProps {
     materialName: string;
+    jobId: string;
+    token: string | null;
 }
 
-const CrystalViewer = ({ materialName }: CrystalViewerProps) => {
+const CrystalViewer = ({ materialName, jobId, token }: CrystalViewerProps) => {
     const viewerRef = useRef<HTMLDivElement>(null);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [legendItems, setLegendItems] = useState<LegendItem[]>([]);
 
     useEffect(() => {
-        if (!materialName || !viewerRef.current) return;
+        if (!materialName || !viewerRef.current || !jobId) return;
 
         const render3DModel = async () => {
             try {
@@ -46,10 +48,14 @@ const CrystalViewer = ({ materialName }: CrystalViewerProps) => {
                 setLegendItems([]);
 
                 const API_BASE = "http://172.168.14.28:8000";
-                const url = `${API_BASE}/material_cif/${materialName}`;
+                const url = `${API_BASE}/material_cif/${jobId}/${materialName}`;
 
                 console.log(`[CrystalViewer] Fetching from: ${url}`);
-                const response = await fetch(url);
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
                 if (!response.ok) throw new Error(`Failed to fetch CIF: ${response.status}`);
 
                 const data = await response.json();
